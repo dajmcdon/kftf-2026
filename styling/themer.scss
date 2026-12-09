@@ -1,0 +1,144 @@
+/*-- scss:defaults --*/
+
+// import google fonts
+@import url('https://fonts.googleapis.com/css2?family=Gilda+Display&family=Red+Hat+Display:ital,wght@0,300..900;1,300..900&display=swap');
+
+$light-colors: (
+  "ubclblue": #6495ed,
+  "orange": #FFa319,
+  "brown": #a15e49,
+  "teal": lighten(#17bebb, 20%),
+  "green": #06D6a0,
+  "pink": #FBCAEF,
+  "grey": #6c7888,
+  "white": #fbfcff, // full blue, bit less green and red to match the primary colour
+);
+
+$dark-colors: (
+  "black": #00162e, // darker version of primary
+  "ubcblue": #002145,
+  "claret": #a41623
+);
+
+$colors: map-merge($light-colors, $dark-colors);
+
+@function theme-color($color) {
+  @return map-get($colors, $color);
+}
+
+$primary: theme-color("ubcblue");
+$secondary: theme-color("ubclblue");
+$tertiary: theme-color("claret");
+$font-family-sans-serif: 'Red Hat Display', 'Source Sans Pro', sans-serif;
+$presentation-heading-font: 'EB Garamond', serif;
+// $presentation-font-size-root: 40px;
+$body-bg: theme-color("white");
+$body-color: theme-color("black"); // darker version of primary
+$presentation-heading-color: lighten($primary, 10%);
+$presentation-font-size-root: 36px;
+
+$link-color: theme-color("claret"); // lighten($primary, 10%);
+$text-muted: theme-color("claret");
+
+
+/*-- scss:rules --*/
+.monotype {
+  font-family: $font-family-monospace;
+}
+
+
+
+@each $name, $color in $colors {
+  .reveal .slides section .fragment.hl-#{$name} {
+    opacity: unset;
+    visibility: unset;
+
+    &.visible {
+      background-color: lighten($color, 10%);
+    }
+
+    &.current-fragment {
+      background-color: $color;
+    }
+  }
+  .#{$name} {
+    color: $color;
+  }
+}
+
+.reveal .slide figure>figcaption {
+  color: theme-color("grey");
+}
+
+
+@each $name, $color in $dark-colors {
+  .reveal .slides section .fragment.hl-#{$name} {
+    &.visible { color: $body-bg; }
+    &.current-fragment { color: $body-bg; }
+  }
+}
+
+
+.primary {color: $primary;}
+.secondary {color: $secondary;}
+.tertiary {color: $tertiary;}
+.grey {color: theme-color("grey");}
+
+
+.inverse {
+  color: $body-bg;
+  .slide-background-content {
+    background-color: $primary;
+  }
+  h1, h2, h3 {
+    color: $body-bg;
+  }
+
+  a {
+    color: $body-bg;
+  }
+}
+
+.box-text {
+  color: theme-color("black");
+  font-size: 1.2em;
+  background-color: $body-bg;
+  border: 5px;
+  border-style: solid;
+  border-color: theme-color("claret");
+  padding: 3em;
+}
+
+.cover-box-black {
+  color: theme-color("black");
+  background-color: $body-bg;
+  padding: 1em;
+}
+
+.cover-box-secondary {
+  color: theme-color("ubclblue");
+  background-color: $body-bg;
+  padding: 0 10em 0 0;
+}
+
+.cover-box-tertiary {
+  color: theme-color("orange");
+  background-color: $body-bg;
+  padding: 1em;
+}
+
+
+ul {
+ 	list-style: none; /* Remove default bullets */
+}
+
+ol li::marker {color: lighten($primary, 10%);}
+
+ul li::marker {
+	color: lighten($primary, 10%);
+}
+
+dt {
+  color: lighten($primary, 10%);
+}
+
