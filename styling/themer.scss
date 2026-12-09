@@ -37,15 +37,18 @@ $body-color: theme-color("black"); // darker version of primary
 $presentation-heading-color: lighten($primary, 10%);
 $presentation-font-size-root: 36px;
 
-$link-color: theme-color("claret"); // lighten($primary, 10%);
-$text-muted: theme-color("claret");
+$link-color: theme-color("ubclblue"); // lighten($primary, 10%);
+$text-muted: theme-color("ubclblue");
 
+$callout-color-note: $primary;
+$callout-color-tip: theme-color("orange");
+$callout-color-important: $secondary;
+$callout-color-caution: $tertiary;
 
 /*-- scss:rules --*/
 .monotype {
   font-family: $font-family-monospace;
 }
-
 
 
 @each $name, $color in $colors {
@@ -99,6 +102,22 @@ $text-muted: theme-color("claret");
   }
 }
 
+.reveal div.callout.callout-style-default div.callout-content {
+  background-color: theme-color("white");
+}
+
+.reveal .callout.callout-style-default .callout-icon::before,
+.reveal .callout.callout-style-simple .callout-icon::before {
+  height: 2.5rem;
+  width: 2.5rem;
+  background-size: 2.5rem 2.5rem;
+}
+
+.reveal .callout.callout-titled .callout-icon::before {
+  margin-top: 1.75rem;
+}
+
+
 .box-text {
   color: theme-color("black");
   font-size: 1.2em;
@@ -142,3 +161,55 @@ dt {
   color: lighten($primary, 10%);
 }
 
+// Callouts: use the base font size (Quarto's revealjs default shrinks them to 0.7em).
+// Extra class selectors give these rules higher specificity than Quarto's.
+.reveal .slides section div.callout.callout-style-default,
+.reveal .slides section div.callout.callout-style-simple,
+.reveal .slides section div.callout.callout-style-minimal {
+  font-size: 1em;
+  h1 { font-size: 2.5em; }
+  h2 { font-size: 1.6em; }
+  h3 { font-size: 1.3em; }
+}
+
+// Shared base styles
+%callout-base {
+  position: relative;
+  margin: 1.2em 0;
+  padding: 0.8em 1em 0.8em 1.2em;
+  border-left: 4px solid var(--callout-color);
+  background-color: var(--callout-bg);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.95em;
+  line-height: 1.6;
+
+  &::before {
+    // Concatenates the default title and the optional extra text
+    content: var(--default-title) var(--callout-extra, "");
+    display: block;
+    font-weight: 700;
+    color: var(--callout-color);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.85em;
+    margin-bottom: 0.4em;
+  }
+}
+
+// Example — blue
+.callout-example {
+  @extend %callout-base;
+  --callout-color: #2e7d9e;
+  --callout-bg: #eef7fb;
+  --default-title: "💡 Example";
+  color: #1a2e35;
+}
+
+// proposition — yellow
+.callout-proposition {
+  @extend %callout-base;
+  --callout-color: #4A3200;
+  --callout-bg: #FFF8D6;
+  --default-title: "📚 Proposition";
+  color: #2a2000;
+}

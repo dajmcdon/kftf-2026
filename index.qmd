@@ -1,10 +1,13 @@
 ---
-talk-title: "An elaborate title for your talk"
-talk-short-title: "A shorter title"
+talk-title: |
+  | Deconvolution, Total Variation,
+  | and the Kalman Filter
+talk-short-title: "KF and TF"
 author: "Daniel J. McDonald"
-repo-address: "dajmcdon/talk-template"
+repo-address: "dajmcdon/kftf-2026"
 format: revealjs
 ---
+
 
 {{< include _setup.qmd >}}
 
@@ -13,12 +16,12 @@ format: revealjs
 <!-- This is the title slide. The cover art is created in `_setup.qmd` -->
 <!-- Make changes to the styling to adjust for different graphics -->
 
-::: {style="text-align:center; font-family:Gilda Display; padding: 1em 0.5em 0em; background-color: rgba(255, 255, 255, .5); backdrop-filter: blur(5px); box-shadow: 0 0 1rem 0 rgba(0, 0, 0, .5);"}
-[{{< meta talk-title >}}]{style="font-size;1.8em" .primary} 
+::: {style="text-align:center; font-family:Gilda Display; padding: 1em 0.5em 0em; background-color: rgba(255, 255, 255, .6); backdrop-filter: blur(5px); box-shadow: 0 0 1rem 0 rgba(0, 0, 0, .5);"}
+[{{< meta talk-title >}}]{style="font-size:1.8em" .primary}
 
 <br>
 
-[{{< meta author >}}]{style="font-size;1.6em" .primary}
+[{{< meta author >}}]{style="font-size:1.6em" .primary}
 
 [Department of Statistics, The University of British Columbia]{style="font-size:1em;" .primary}
 
@@ -27,9 +30,259 @@ format: revealjs
 ![](gfx/qrcodes-1.png){height="300px" fig-align="center"}
 :::
 
-## Empty slide 1
+<!-- ===================================================================== -->
+<!-- Outline: ~20 min. Figures from the paper should go in gfx/paper/.      -->
+<!-- Placeholder image lines are commented out until the files are copied.  -->
+<!-- ===================================================================== -->
 
-## Final slide
+# Motivation {.inverse}
 
-[Yipee!!]{.r-fit-text}
+\DeclareMathOperator*{\argmin}{argmin}
+\DeclareMathOperator*{\minimize}{minimize}
+\newcommand{\Argmin}[1]{\underset{#1}{\argmin\ }}
+\newcommand{\Minimize}[1]{\underset{#1}{\minimize\ }}
+\DeclareMathOperator{\subjto}{subject\,\,to}
 
+
+## Estimating $R_t$ from case counts
+
+<!-- ![](gfx/paper/bc-covid.pdf){fig-align="center"} -->
+::: {.callout-note}
+**Figure placeholder:** `bc-covid.pdf`, BC COVID-19 $R_t$ across $\lambda$ (Mar 2020 – Jun 2024)
+:::
+
+* Observe daily cases $y_t$; total infectiousness $\eta_t = (g * y)_t$ (serial interval $g$)
+* Model: $y_t \sim \textrm{Poisson}(\eta_t R_t)$, a **deconvolution** problem
+* Estimator (`rtestim`):
+$$
+\hat\theta = \Argmin{\theta} \eta^\top e^{\theta} - y^\top\theta + \lambda \| D^{(k+1)}\theta\|_1,
+\qquad \hat R = e^{\hat\theta}
+$$
+
+::: notes
+~2 min. Hook: how do we get a curve like this? Poisson loss + TV-type penalty = trend filtering. Title thread: deconvolution, total variation, Kalman filter.
+:::
+
+## Smoothness regularization is old
+
+* Smoothing splines: $\sum_i (y_i - f(x_i))^2 + \lambda \int (f^{(m)})^2$
+* Bohlmann (1899), Whittaker (1922) → Hodrick–Prescott: $\|y-\theta\|_2^2 + \lambda\|D^{(m)}\theta\|_2^2$
+* Trend filtering: replace $\|\cdot\|_2^2$ with $\|\cdot\|_1$
+
+. . .
+
+BW with $m=2$ **is** a state-space model:
+$$
+\begin{aligned}
+y_i &= \theta_i + \varepsilon_i, & \varepsilon_i &\sim N(0,\sigma^2)\\
+\theta_{i+1} &= 2\theta_i - \theta_{i-1} + \zeta_i, & \zeta_i &\sim N(0,\tau^2), \quad \lambda = \sigma^2/\tau^2
+\end{aligned}
+$$
+
+::: notes
+~2 min. Kimeldorf–Wahba (1970), Wecker–Ansley, Kohn–Ansley used KF for splines. Question: can we push this beyond Gaussian loss, squared L2, and points on a line?
+:::
+
+## The general problem
+
+$$
+\Minimize{\theta}\ \sum_{i=1}^n \ell_i(\theta_i) + \sum_{j=1}^J \lambda_j\, h_j\big(D^{(k)}_{x_j} S_j \theta\big)
+$$
+
+::: {.incremental}
+* $\ell_i$: convex, twice differentiable (Gaussian, Poisson, exp. families)
+* $S_j$ selects **path** $j$: a line, rows/columns of a grid, root-to-leaf paths of a tree
+* $h_j$: $\ell_1$, $\|\cdot\|_2^2$, …
+* $D_x$: divided differences, so **uneven spacing** of $x$ is allowed
+:::
+
+::: notes
+~1.5 min. Paths don't need to partition the nodes; overlaps get weights w_i = 1/(# paths through i).
+:::
+
+# Algorithm {.inverse}
+
+## Consensus ADMM on paths
+
+![](gfx/tree-paths.svg){fig-align="center" width="80%"}
+
+* Duplicate $\theta$ on each path: $z_j = S_j\theta$; split $\alpha_j = D^{(k)}_{x_j} z_j$
+* Updates (parallel over $j$):
+  - $z_j$: loss + quadratic, **a banded linear system**
+  - $\alpha_j$: prox of $h_j$ (e.g. 1-D fused lasso, $O(n)$)
+  - $\theta$: weighted average; duals: additions
+
+::: notes
+~1.5 min. Following Ramdas & Tibshirani (2016) for D^(k+1) = D^(1) D^(k).
+:::
+
+## Everything becomes the same linear system
+
+Non-Gaussian loss → proximal Newton → weighted least squares
+
+::: {.callout-example style="--callout-extra: ': Poisson';"}
+
+$$
+\begin{aligned}
+w_i &= \eta_i e^{\theta_i^-},\\
+\tilde y_i &= \theta_i^- - 1 + y_i / w_i.
+\end{aligned}
+$$
+:::
+
+
+. . .
+
+Every path subproblem:
+$$
+\begin{aligned}
+&\quad \Minimize{\theta} \|\tilde y - \theta\|^2_{\tilde W} + \lambda \|D^{(k)}_x\theta - \tilde c\|_2^2\\
+\Longleftrightarrow
+&\quad\big(\tilde W + \lambda D_x^{(k)\top} D_x^{(k)}\big)\theta = \tilde W\tilde y + \lambda D_x^{(k)\top}\tilde c
+\end{aligned}
+$$
+
+::: notes
+~1 min. Can cut this slide if short on time; just say "it all reduces to this".
+:::
+
+## Why not just call a sparse solver?
+
+* Matrix is sparse, banded, SPD → sparse Cholesky, sparse QR
+* But both operate on $D^\top D$: **condition number gets squared**
+* Uneven $x_i$ (or very unequal weights) → entries of $D_x$ span many orders of magnitude
+* Result: small residual, **large forward error**
+
+::: notes
+~1.5 min. Set up the tension: these solves are called inside ADMM and Newton loops.
+:::
+
+## The Kalman filter as a linear-system solver
+
+State $v_t = (\theta_t, \ldots, \theta_{t-k+1})^\top$, transition from one row of $D_x$.
+
+For $k=2$, even spacing:
+$$
+\begin{pmatrix}\theta_t\\ \theta_{t-1}\end{pmatrix}
+= \begin{pmatrix}2 & -1\\ 1 & 0\end{pmatrix}
+\begin{pmatrix}\theta_{t-1}\\ \theta_{t-2}\end{pmatrix} + c_t + e_1\eta_t,
+\qquad
+\tilde y_t = e_1^\top v_t + \varepsilon_t
+$$
+
+* Uneven spacing → time-varying $M_t$, handled automatically
+* Weights → time-varying observation variance
+
+::: notes
+~1.5 min. Mean adjustment c_t carries alpha - u from ADMM.
+:::
+
+## Filter, smooth, done
+
+* Forward Kalman filter, then **modified Bryson–Frazier** backward smoother (only need the mode)
+* **Diffuse initialization** for $t \le k$ (Durbin & Koopman)
+* Never form $D^\top D$; work with $k\times k$ covariances; $O(nk^3)$
+
+::: {.callout-proposition}
+
+Under the diffuse prior, the posterior mean $\mathbb{E}[\theta_t \mid \tilde
+y_{1:n}]$ equals the unique minimizer of the penalized least-squares problem.
+:::
+
+::: notes
+~1.5 min. Gaussian posterior → mean = mode = solution.
+:::
+
+# Results {.inverse}
+
+## When direct solvers fail
+
+:::: {.columns}
+::: {.column width="70%"}
+![](gfx/paper/exp-example.png){width="100%"}
+:::
+::: {.column width="30%"}
+$k=5$, $n=10^4$, $p=0.6$
+
+Condition number $> 10^{22}$
+
+<br>
+
+Fraction of coordinates within 0.01 of the truth:
+
+| Solver | |
+|:--|--:|
+| **KF** | **99.5%** |
+| Cholesky | 0.3% |
+| QR | 0.06% |
+:::
+::::
+
+::: notes
+~2 min. THE slide. Keep no matter what. Note y-axis scales differ by solver (log spaced).
+:::
+
+## Accuracy
+
+<!-- ![](gfx/paper/accuracy-k.pdf){fig-align="center"} -->
+::: {.callout-note}
+**Figure placeholder:** `accuracy-k.pdf`, relative MAE vs. $n$, $k\in\{2,3\}$
+:::
+
+* KF error **decreases** with $n$; Cholesky and QR **increase**
+* For $k \in \{4,5\}$ Cholesky/QR essentially never recover the signal
+
+::: notes
+~1 min. n from 1e3 to 1e5, 5 dispersion levels, 30 reps. Only runs with PCE > 50% shown.
+:::
+
+## Speed
+
+<!-- ![](gfx/paper/runtime-k.pdf){fig-align="center"} -->
+::: {.callout-note}
+**Figure placeholder:** `runtime-k.pdf`, runtime vs. $n$, $k\in\{2,3\}$
+:::
+
+* Cholesky fastest; KF within a small factor; QR orders of magnitude slower
+* KF and Cholesky near-linear in $n$
+* Inside ADMM / Newton loops: **reliable beats marginally faster**
+
+::: notes
+~1 min. KF overhead partly from building sparse D then extracting entries; fixable.
+:::
+
+## Back to $R_t$, and beyond the line
+
+:::: {.columns}
+::: {.column width="50%"}
+<!-- ![](gfx/paper/bc-covid.pdf) -->
+**Placeholder:** `bc-covid.pdf`
+
+Poisson loss, proximal Newton + KF inner solves
+:::
+::: {.column width="50%"}
+<!-- ![](gfx/paper/can-temp-grid-kf.png) -->
+**Placeholder:** `can-temp-grid-kf.png`
+
+Canadian temperatures, Oct 1 2010: $80\times 36$ grid, rows + columns as paths, uneven station spacing
+:::
+::::
+
+::: notes
+~2 min. Close the loop from the opening slide.
+:::
+
+## Summary
+
+1. **General framework:** consensus ADMM on paths + proximal Newton covers exp.-family losses, grids/trees, $\ell_1$/$\ell_2$ penalties
+2. **Stable solver:** the Kalman filter solves the banded systems without forming $D^\top D$
+3. **Software:** C++ core wrapped in R
+
+<br>
+
+Joint work with **Jiaping Liu** (UBC). Thanks to Ryan Tibshirani and Addison Hu.
+Funding: NSERC RGPIN-2021-02618.
+
+::: notes
+~1 min. Point to QR code / paper.
+:::
