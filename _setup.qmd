@@ -16,7 +16,7 @@ colvec <- c(
   fifth_colour = fifth_colour,
   sixth_colour = sixth_colour
 )
-theme_white <- "#f3f6ff"
+theme_white <- "#fbfcff"
 theme_black <- "#00162e"
 my_url <- "https://dajmcdon.github.io"
 paper_url <- "http://github.com/dajmcdon/talk-template/"
