@@ -279,7 +279,36 @@ $$
 
 ## Detailed splitting
 
-Show the objective and the typical split
+Factor the penalty: $D^{(k+1)}_{x_j} = D^{(1)} D^{(k)}_{x_j}$ (Ramdas & Tibshirani, 2016)
+
+$$
+\Minimize{\theta}\ \sum_{i=1}^n \ell_i(\theta_i) + \sum_{j=1}^J \lambda_j\, h_j\big(D^{(1)} D^{(k)}_{x_j} S_j \theta\big)
+$$
+
+. . .
+
+Copy $\theta$ onto each path, and split off the divided differences:
+$$
+\begin{aligned}
+\Minimize{\theta,\ \{z_j\},\ \{\alpha_j\}}\ & \sum_{j=1}^J \sum_{i \in \textrm{path } j} w_i\, \ell_i(z_{j,i}) + \sum_{j=1}^J \lambda_j\, h_j\big(D^{(1)} \alpha_j\big)\quad
+\text{s.t.} & z_j = S_j\theta, \quad \alpha_j = D^{(k)}_{x_j} z_j,
+\end{aligned}
+$$
+
+* $w_i^{-1}$ = number of paths through node $i$ [&mdash;]{.secondary} each $\ell_i$ counted once
+
+. . .
+
+Augmented Lagrangian, scaled duals $u_j$ (for $\alpha_j$) and $v_j$ (for $z_j$), the $z_j$-step is
+$$
+z_j^{+} = \Argmin{z_j}\ \sum_{i \in \textrm{path } j} w_i\,\ell_i(z_{j,i})
++ \frac{\gamma}{2}\big\|z_j - S_j\theta + v_j\big\|_2^2
++ \frac{\rho}{2}\big\|D^{(k)}_{x_j} z_j - (\alpha_j + u_j)\big\|_2^2
+$$
+
+::: notes
+~1.5 min. Two substitutions: (1) consensus copies z_j decouple the paths; (2) alpha_j = D^(k) z_j leaves only D^(1) inside h_j, so the alpha-step is a 1-D fused lasso / simple prox. The z-step is loss + diagonal quadratic + D^(k) quadratic: this is the system the KF will solve.
+:::
 
 ## Consensus ADMM on paths
 
