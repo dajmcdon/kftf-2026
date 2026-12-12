@@ -42,11 +42,117 @@ format: revealjs
 \newcommand{\Minimize}[1]{\underset{#1}{\minimize\ }}
 \DeclareMathOperator{\subjto}{subject\,\,to}
 \renewcommand{\top}{\mathsf{T}}
+\newcommand{\one}{\mathsf{1}}
 
+## What is $R_t$, and why do we care?
 
-## Some $R_t$ setup
+::: flex
+::: w-60
 
-1-2 slides
+[$R_0$]{.tertiary} [&mdash;]{.secondary} expected number of secondary infections caused by one
+primary infection in a [fully susceptible]{.secondary} population
+
+<br>
+
+[$R_t$]{.tertiary} [&mdash;]{.secondary} the same quantity [at time $t$]{.secondary},
+mid-outbreak: immunity, behaviour, interventions, and variants all move it
+
+<br>
+
+* $R_t > 1$ [$\Longrightarrow$]{.secondary} infections are growing
+* $R_t < 1$ [$\Longrightarrow$]{.secondary} infections are shrinking
+
+:::
+
+::: {.w-40 .fragment}
+
+[Why public health watches it]{.tertiary}
+
+* Real-time situational awareness (e.g., US CDC publishes $R_t$ for COVID-19 and influenza)
+* Did an intervention work?
+* Vaccine coverage needed to stop spread:
+$$
+1 - \frac{1}{R_0}\ \approx\ 93\% \quad \textrm{(measles, } R_0\approx 15\textrm{)}
+$$
+
+:::
+:::
+
+::: notes
+~1.5 min. R0 is a property of the pathogen; Rt is what we actually face today. The threshold at 1 is the whole story for policy.
+:::
+
+## Defining $R_t$: the renewal equation
+
+Infections today are $R_t$ times a weighted sum of past infections:
+$$
+\mathbb{E}\big[x_{t} \mid x_1,\ldots,x_{t-1}\big] = R_t \sum_{a \geq 1} g_a\, x_{t-a} = R_t\, (g * x)_t
+$$
+
+* $g$ [&mdash;]{.secondary} generation interval distribution (time from infection to onward infection)
+* Equivalent to a stochastic SIR model, with $R_t = R_0\, S_t / N$
+
+```{r sir-rt-intro}
+#| fig-width: 10
+#| fig-height: 3
+sim_SIR <- function(N = 1e3, beta = .3, gamma = .2, i0 = 3) {
+  TT <- N
+  states <- matrix(NA, nrow = 4, ncol = TT)
+  rownames(states) <- c("S", "I", "R", "infections")
+  states[, 1] <- c(N - i0, i0, 0, i0)
+  tt <- 1
+  while (tt < TT && states["S", tt] > 0 && states["I", tt] > 0) {
+    tt <- tt + 1
+    infections <- rbinom(1, states["S", tt - 1], beta * states["I", tt - 1] / N)
+    removals <- rbinom(1, states["I", tt - 1], gamma)
+    states["infections", tt] <- infections
+    states["S", tt] <- states["S", tt - 1] - infections
+    states["I", tt] <- states["I", tt - 1] + infections - removals
+    states["R", tt] <- states["R", tt - 1] + removals
+  }
+  as_tibble(t(states)[1:tt, ]) |>
+    mutate(time = row_number(), Rt = (beta * S) / (gamma * N))
+}
+set.seed(12345)
+sir_sim <- sim_SIR()
+
+p1 <- sir_sim |>
+  select(time, S, I, R) |>
+  pivot_longer(-time) |>
+  ggplot(aes(time, value, colour = fct_relevel(name, "S", "I", "R"))) +
+  geom_line(linewidth = 1) +
+  scale_color_delphi(name = "") +
+  scale_y_continuous(
+    expand = expansion(c(0, 0.05)),
+    name = "Compartment size"
+  ) +
+  scale_x_continuous(expand = expansion(), name = "") +
+  theme(legend.position = "inside", legend.position.inside = c(.85, .5))
+
+p2 <- ggplot(sir_sim) +
+  geom_segment(aes(time, y = 0, yend = infections), colour = fourth_colour) +
+  scale_y_continuous(expand = expansion(c(0, 0.05)), name = "New infections") +
+  scale_x_continuous(expand = expansion(), name = "")
+
+p3 <- ggplot(sir_sim) +
+  geom_line(aes(time, Rt), colour = fifth_colour, linewidth = 1) +
+  geom_hline(yintercept = 1, colour = tertiary) +
+  scale_y_continuous(name = expression(R[t])) +
+  scale_x_continuous(expand = expansion(), name = "")
+
+cowplot::plot_grid(p1, p2, p3, align = "h", axis = "tb", nrow = 1)
+```
+
+::: {.fragment .box-text .absolute top=35%}
+We never observe infections $x_t$.
+
+Replace them with [cases $y_t$]{.tertiary} (or hospitalizations, deaths) and
+$g$ with the [serial interval]{.tertiary}.
+:::
+
+::: notes
+~1.5 min. Peak of infections happens exactly when Rt crosses 1. The box motivates the next slide: Poisson model on observed cases.
+:::
 
 
 ## Estimating $R_t$ from case counts
@@ -268,14 +374,19 @@ $$
 ## Filter, smooth, done
 
 * Forward [Kalman filter]{.tertiary}, then [modified Bryson–Frazier]{.tertiary} backward smoother (only need the mode)
+
 * [Diffuse initialization]{.tertiary} for $t \le k$ (e.g., Durbin & Koopman, 2002)
+
 * Never form the coefficient matrix; work with $k\times k$ covariances; $O(nk^3)$
+
+<br><br>
+
 
 ::: {.callout-caution icon="false"}
 ## 📚 Proposition
 
 Under the diffuse prior, the posterior mean $\mathbb{E}[\theta_t \mid \tilde
-y_{1:n}]$ equals the unique minimizer of the penalized least-squares problem.
+y_{1:n}]$ produced by the KF equals the unique minimizer of the penalized least-squares problem.
 :::
 
 ::: notes
@@ -289,9 +400,8 @@ y_{1:n}]$ equals the unique minimizer of the penalized least-squares problem.
 
 ::: flex
 ::: w-50
-- $x$ is 50 values spaced uniformly on $[0, 50]$
+- $x$ is 50 random values uniform on $[0, 50]$
 - $y$ is a random degree-$k$ polynomial
-- error is $\|y - \theta\|_\infty$
 :::
 ::: w-50
 $$\big(I + \lambda D_x^{(k)\top} D_x^{(k)}\big)\theta = y $$
@@ -299,32 +409,78 @@ $$\big(I + \lambda D_x^{(k)\top} D_x^{(k)}\big)\theta = y $$
 :::
 
 ```{r simple-bwfilter}
+#| fig-width: 8
+#| fig-height: 3.5
+#| fig-align: center
 # Created following the bwfilter() vignette
 tabl <- read_rds("src/errors.rds")
-
+tabl |>
+  mutate(
+    error = pmax(error, 1e-16), # exact 0 can't go on a log scale
+    method = fct_relevel(
+      method,
+      "kalman_filter",
+      "sparse_cholesky",
+      "sparse_qr"
+    ) |>
+      fct_recode(
+        `Kalman filter` = "kalman_filter",
+        `Sparse Cholesky` = "sparse_cholesky",
+        `Sparse QR` = "sparse_qr"
+      ),
+    k = paste("k =", k)
+  ) |>
+  ggplot(aes(lambda, error, colour = method)) +
+  geom_hline(
+    yintercept = .Machine$double.eps,
+    linetype = "dashed",
+    colour = "grey60"
+  ) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  facet_wrap(~k, nrow = 1) +
+  scale_x_log10(breaks = 10^c(-4, 0, 4, 8), labels = scales::label_log()) +
+  scale_y_log10(labels = scales::label_log(), breaks = 10^seq(-16, 0, by = 4)) +
+  scale_colour_manual(values = c(primary, tertiary, fourth_colour)) +
+  labs(
+    x = expression(lambda),
+    y = expression(paste("||", y - hat(theta), "||")[infinity]),
+    colour = NULL
+  ) +
+  theme(
+    legend.position = "bottom",
+    strip.background = element_blank(),
+    strip.text = element_text(size = 12)
+  )
 ```
 
 
-## When direct solvers fail
+## Pathological behaviour
 
 :::: {.columns}
 ::: {.column width="70%"}
 ![](gfx/paper/exp-example.png){width="100%"}
 :::
 ::: {.column width="30%"}
-$k=5$, $n=10^4$, $p=0.6$
+$k=5$
 
-Condition number $> 10^{22}$
+$n=10^4$
+
+[$\Rightarrow$]{.secondary} Condition number $> 10^{22}$
 
 <br>
 
-Fraction of coordinates within 0.01 of the truth:
+$\displaystyle\frac{1}{n}\sum \one\left\{|y_i - \hat\theta_i| < 0.01\right\}$
 
-| Solver | |
+<br>
+
+| | |
 |:--|--:|
-| **KF** | **99.5%** |
+| KF | 99.5% |
 | Cholesky | 0.3% |
 | QR | 0.06% |
+
+
 :::
 ::::
 
@@ -334,24 +490,18 @@ Fraction of coordinates within 0.01 of the truth:
 
 ## Accuracy
 
-<!-- ![](gfx/paper/accuracy-k.pdf){fig-align="center"} -->
-::: {.callout-note}
-**Figure placeholder:** `accuracy-k.pdf`, relative MAE vs. $n$, $k\in\{2,3\}$
-:::
+![](gfx/paper/accuracy-k.svg){fig-align="center" width="80%"}
 
-* KF error **decreases** with $n$; Cholesky and QR **increase**
-* For $k \in \{4,5\}$ Cholesky/QR essentially never recover the signal
+* KF error [decreases]{.tertiary} with $n$; Cholesky and QR [increase]{.tertiary}
+* For $k \in \{4,5\}$ Cholesky / QR essentially never recover the signal
 
 ::: notes
 ~1 min. n from 1e3 to 1e5, 5 dispersion levels, 30 reps. Only runs with PCE > 50% shown.
 :::
 
-## Speed
+## Computation Time
 
-<!-- ![](gfx/paper/runtime-k.pdf){fig-align="center"} -->
-::: {.callout-note}
-**Figure placeholder:** `runtime-k.pdf`, runtime vs. $n$, $k\in\{2,3\}$
-:::
+![](gfx/paper/runtime-k.svg){fig-align="center" width="75%"}
 
 * Cholesky fastest; KF within a small factor; QR orders of magnitude slower
 * KF and Cholesky near-linear in $n$
@@ -363,20 +513,51 @@ Fraction of coordinates within 0.01 of the truth:
 
 ## Back to $R_t$, and beyond the line
 
-:::: {.columns}
-::: {.column width="50%"}
-<!-- ![](gfx/paper/bc-covid.pdf) -->
-**Placeholder:** `bc-covid.pdf`
+::: flex
+::: w-50
 
-Poisson loss, proximal Newton + KF inner solves
-:::
-::: {.column width="50%"}
-<!-- ![](gfx/paper/can-temp-grid-kf.png) -->
-**Placeholder:** `can-temp-grid-kf.png`
+```{r rt-again}
+#| fig-align: center
+#| fig-width: 6
+#| fig-height: 5
+plot(fit) +
+  scale_x_date(expand = expansion()) +
+  scale_color_viridis_c(
+    trans = "log10",
+    breaks = c(1, 10, 1e2L, 1e3L, 1e4L, 1e5L, 1e6L),
+    labels = c(
+      1,
+      10,
+      expression(10^2),
+      expression(10^3),
+      expression(10^4),
+      expression(10^5),
+      expression(10^6)
+    ),
+    name = expression(lambda),
+    guide = guide_colourbar(display = "rectangles")
+  ) +
+  labs(y = "Instantaneous Rt", x = "Date") +
+  theme_bw(base_size = 16, base_family = "sans") +
+  theme(
+    legend.position = "bottom",
+    legend.key.width = grid::unit(.1, "npc"),
+    plot.background = element_rect(fill = theme_white, colour = theme_white),
+    legend.background = element_rect(fill = theme_white, colour = theme_white)
+  )
+```
 
-Canadian temperatures, Oct 1 2010: $80\times 36$ grid, rows + columns as paths, uneven station spacing
+* Poisson loss
+* proximal Newton
+* KF inner solves
 :::
-::::
+::: w-50
+![](gfx/paper/can-temp-grid-kf.png){width="100%"}
+
+* Mean temperature on Oct 1 2010
+* rows + columns as paths
+:::
+:::
 
 ::: notes
 ~2 min. Close the loop from the opening slide.
