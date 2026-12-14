@@ -5,7 +5,9 @@ talk-title: |
 talk-short-title: "KF and TF"
 author: "Daniel J. McDonald"
 repo-address: "dajmcdon/kftf-2026"
-format: revealjs
+format:
+  revealjs:
+    pdf-separate-fragments: true
 ---
 
 
