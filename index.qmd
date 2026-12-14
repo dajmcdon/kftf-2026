@@ -1,6 +1,6 @@
 ---
 talk-title: |
-  | Deconvolution, Total Variation,
+  | ~~Deconvolution~~, Total Variation,
   | and the Kalman Filter
 talk-short-title: "KF and TF"
 author: "Daniel J. McDonald"
@@ -44,10 +44,8 @@ format: revealjs
 \renewcommand{\top}{\mathsf{T}}
 \newcommand{\one}{\mathsf{1}}
 
-## What is $R_t$, and why do we care?
+## A motivating epidemiological application
 
-::: flex
-::: w-60
 
 [$R_0$]{.tertiary} [&mdash;]{.secondary} expected number of secondary infections caused by one
 primary infection in a [fully susceptible]{.secondary} population
@@ -59,38 +57,27 @@ mid-outbreak: immunity, behaviour, interventions, and variants all move it
 
 <br>
 
+* Provides real-time situational awareness (e.g., US CDC publishes $R_t$ for COVID-19 and influenza)
+
+
 * $R_t > 1$ [$\Longrightarrow$]{.secondary} infections are growing
 * $R_t < 1$ [$\Longrightarrow$]{.secondary} infections are shrinking
 
-:::
+::: {.fragment .box-text .absolute top="5%"}
 
-::: {.w-40 .fragment}
-
-[Why public health watches it]{.tertiary}
-
-* Real-time situational awareness (e.g., US CDC publishes $R_t$ for COVID-19 and influenza)
-* Did an intervention work?
-* Vaccine coverage needed to stop spread:
-$$
-1 - \frac{1}{R_0}\ \approx\ 93\% \quad \textrm{(measles, } R_0\approx 15\textrm{)}
-$$
+![Source: <https://www.cdc.gov/cfa-modeling-and-forecasting/rt-estimates/>](gfx/covid-19-rt-timeseries-united-states-2026-12-09.svg)
 
 :::
-:::
 
-::: notes
-~1.5 min. R0 is a property of the pathogen; Rt is what we actually face today. The threshold at 1 is the whole story for policy.
-:::
 
 ## Defining $R_t$: the renewal equation
 
 Infections today are $R_t$ times a weighted sum of past infections:
 $$
-\mathbb{E}\big[x_{t} \mid x_1,\ldots,x_{t-1}\big] = R_t \sum_{a \geq 1} g_a\, x_{t-a} = R_t\, (g * x)_t
+\mathbb{E}\big[x_{t} \mid x_{t-1},\ldots,x_{1}\big] = R_t \sum_{a \geq 1} g_a\, x_{t-a} = R_t\, (g * x)_t
 $$
 
-* $g$ [&mdash;]{.secondary} generation interval distribution (time from infection to onward infection)
-* Equivalent to a stochastic SIR model, with $R_t = R_0\, S_t / N$
+* A particular compartmental model (SIR, SEIR) implies a renewal equation of this form.
 
 ```{r sir-rt-intro}
 #| fig-width: 10
@@ -143,17 +130,6 @@ p3 <- ggplot(sir_sim) +
 cowplot::plot_grid(p1, p2, p3, align = "h", axis = "tb", nrow = 1)
 ```
 
-::: {.fragment .box-text .absolute top=35%}
-We never observe infections $x_t$.
-
-Replace them with [cases $y_t$]{.tertiary} (or hospitalizations, deaths) and
-$g$ with the [serial interval]{.tertiary}.
-:::
-
-::: notes
-~1.5 min. Peak of infections happens exactly when Rt crosses 1. The box motivates the next slide: Poisson model on observed cases.
-:::
-
 
 ## Estimating $R_t$ from case counts
 
@@ -203,17 +179,18 @@ plot(fit) +
   )
 ```
 
-* Observe daily cases $y_t$; total infectiousness $\eta_t = (g * y)_t$ (serial interval $g$)
+* Observe daily cases $y_t$; total infectiousness $\eta_t = (g * y)_t$ (some fixed delay distribution $g$)
 * Model: $y_t \sim \textrm{Poisson}(\eta_t R_t)$
-* Estimator `{rtestim}`:
+
 $$
 \hat\theta = \Argmin{\theta} \eta^\top e^{\theta} - y^\top\theta + \lambda \| D^{(k+1)}\theta\|_1,
 \qquad \hat R = e^{\hat\theta}
 $$
 
-::: notes
-~2 min. Hook: how do we get a curve like this? Poisson loss + TV-type penalty = trend filtering. Title thread: deconvolution, total variation, Kalman filter.
+::: {.fragment .box-text .absolute top="10%"}
+![](gfx/qrcodes-2.png)
 :::
+
 
 ## Smoothness regularization is old
 
@@ -240,7 +217,7 @@ $$
 :::
 :::
 
-::: {.fragment .box-text .absolute top=20%}
+::: {.fragment .box-text .absolute top=10%}
 
 BW with $m=2$ [is]{.tertiary} a state-space model:
 $$
@@ -250,18 +227,15 @@ y_i &= \theta_i + \varepsilon_i, & \varepsilon_i &\sim N(0,\sigma^2)\\
 \end{aligned}
 $$
 
-:::
-
-::: notes
 * Kimeldorf–Wahba (1970), Wecker–Ansley, Kohn–Ansley used KF for splines.
 
-* Question: can we push this beyond Gaussian loss, squared L2, and points on a line?
 :::
+
 
 ## The general problem
 
 $$
-\Minimize{\theta}\ \sum_{i=1}^n \ell_i(\theta_i) + \sum_{j=1}^J \lambda_j\, h_j\big(D^{(k)}_{x_j} S_j \theta\big)
+\Minimize{\theta}\ \sum_{i=1}^n \ell_i(\theta_i) + \sum_{j=1}^J \lambda_j\, h_j\big(D^{(k+1)}_{x_j} S_j \theta\big)
 $$
 
 ::: {.incremental}
@@ -276,6 +250,18 @@ $$
 :::
 
 # Algorithm {.inverse}
+
+## Consensus ADMM on paths
+
+![](gfx/tree-paths.svg){fig-align="center" width="80%"}
+
+* Duplicate $\theta$ on each path: $z_j = S_j\theta$; split $\alpha_j = D^{(k)}_{x_j} z_j$
+* Updates (parallel over $j$):
+  - $z_j$ [&mdash;]{.secondary} loss + quadratic, [a banded linear system]{.tertiary}
+  - $\alpha_j$ [&mdash;]{.secondary} prox of $h_j$ (e.g. 1-D fused lasso, $O(n)$)
+  - $\theta$ [&mdash;]{.secondary} weighted average; duals: additions
+
+
 
 ## Detailed splitting
 
@@ -306,23 +292,6 @@ z_j^{+} = \Argmin{z_j}\ \sum_{i \in \textrm{path } j} w_i\,\ell_i(z_{j,i})
 + \frac{\rho}{2}\big\|D^{(k)}_{x_j} z_j - (\alpha_j + u_j)\big\|_2^2
 $$
 
-::: notes
-~1.5 min. Two substitutions: (1) consensus copies z_j decouple the paths; (2) alpha_j = D^(k) z_j leaves only D^(1) inside h_j, so the alpha-step is a 1-D fused lasso / simple prox. The z-step is loss + diagonal quadratic + D^(k) quadratic: this is the system the KF will solve.
-:::
-
-## Consensus ADMM on paths
-
-![](gfx/tree-paths.svg){fig-align="center" width="80%"}
-
-* Duplicate $\theta$ on each path: $z_j = S_j\theta$; split $\alpha_j = D^{(k)}_{x_j} z_j$
-* Updates (parallel over $j$):
-  - $z_j$ [&mdash;]{.secondary} loss + quadratic, [a banded linear system]{.tertiary}
-  - $\alpha_j$ [&mdash;]{.secondary} prox of $h_j$ (e.g. 1-D fused lasso, $O(n)$)
-  - $\theta$ [&mdash;]{.secondary} weighted average; duals: additions
-
-::: notes
-~1.5 min. Following Ramdas & Tibshirani (2016) for D^(k+1) = D^(1) D^(k).
-:::
 
 ## Everything becomes the same linear system
 
@@ -352,10 +321,6 @@ $$
 \end{aligned}
 $$
 
-::: notes
-~1 min. Can cut this slide if short on time; just say "it all reduces to this".
-:::
-
 ## Why not just call a sparse solver?
 
 $$\big(\tilde W + \lambda D_x^{(k)\top} D_x^{(k)}\big)\theta = \tilde W\tilde y + \lambda D_x^{(k)\top}\tilde c$$
@@ -374,9 +339,6 @@ $$\big(\tilde W + \lambda D_x^{(k)\top} D_x^{(k)}\big)\theta = \tilde W\tilde y 
 
 * Result [&mdash;]{.secondary} small residual, [large forward error]{.tertiary}
 
-::: notes
-~1.5 min. Set up the tension: these solves are called inside ADMM and Newton loops.
-:::
 
 ## The Kalman filter as a linear-system solver
 
@@ -396,9 +358,6 @@ $$
 * Uneven spacing [$\longrightarrow$]{.secondary}  time-varying $M_t$, handled automatically
 * Weights [$\longrightarrow$]{.secondary} time-varying observation variance
 
-::: notes
-~1.5 min. Mean adjustment c_t carries alpha - u from ADMM.
-:::
 
 ## Filter, smooth, done
 
@@ -418,9 +377,6 @@ Under the diffuse prior, the posterior mean $\mathbb{E}[\theta_t \mid \tilde
 y_{1:n}]$ produced by the KF equals the unique minimizer of the penalized least-squares problem.
 :::
 
-::: notes
-~1.5 min. Gaussian posterior → mean = mode = solution.
-:::
 
 # Results {.inverse}
 
@@ -513,9 +469,6 @@ $\displaystyle\frac{1}{n}\sum \one\left\{|y_i - \hat\theta_i| < 0.01\right\}$
 :::
 ::::
 
-::: notes
-~2 min. THE slide. Keep no matter what. Note y-axis scales differ by solver (log spaced).
-:::
 
 ## Accuracy
 
@@ -524,9 +477,6 @@ $\displaystyle\frac{1}{n}\sum \one\left\{|y_i - \hat\theta_i| < 0.01\right\}$
 * KF error [decreases]{.tertiary} with $n$; Cholesky and QR [increase]{.tertiary}
 * For $k \in \{4,5\}$ Cholesky / QR essentially never recover the signal
 
-::: notes
-~1 min. n from 1e3 to 1e5, 5 dispersion levels, 30 reps. Only runs with PCE > 50% shown.
-:::
 
 ## Computation Time
 
@@ -534,13 +484,10 @@ $\displaystyle\frac{1}{n}\sum \one\left\{|y_i - \hat\theta_i| < 0.01\right\}$
 
 * Cholesky fastest; KF within a small factor; QR orders of magnitude slower
 * KF and Cholesky near-linear in $n$
-* Inside ADMM / Newton loops: **reliable beats marginally faster**
 
-::: notes
-~1 min. KF overhead partly from building sparse D then extracting entries; fixable.
-:::
 
-## Back to $R_t$, and beyond the line
+
+## Back to $R_t$ and beyond the line
 
 ::: flex
 ::: w-50

@@ -19,7 +19,6 @@ colvec <- c(
 theme_white <- "#fbfcff"
 theme_black <- "#00162e"
 my_url <- "https://dajmcdon.github.io"
-paper_url <- "http://github.com/dajmcdon/talk-template/"
 slides_url <- "https://dajmcdon.github.io/kftf-2026/"
 suppressMessages(library(tidyverse))
 theme_set(
@@ -91,12 +90,24 @@ qrdat <- function(text, ecl = c("L", "M", "Q", "H")) {
 
 allqr <- bind_rows(
   slides = qrdat(slides_url),
-  paper = qrdat(paper_url),
   `my www` = qrdat(my_url, "Q"),
   .id = "site"
 )
 
 ggplot(allqr, aes(x, y, fill = z, alpha = z)) +
+  geom_raster() +
+  coord_equal(expand = FALSE) +
+  scale_fill_manual(values = c(theme_white, primary), guide = "none") +
+  scale_alpha_manual(values = c(0, 1), guide = "none") +
+  theme_void() +
+  facet_wrap(~site, nrow = 1) +
+  theme(
+    text = element_text(color = primary, size = 36, margin = margin(3, 0, 3, 0))
+  )
+
+rtest_qr <- qrdat("https://dajmcdon.github.io/rtestim") |>
+  mutate(site = "{rtestim}")
+ggplot(rtest_qr, aes(x, y, fill = z, alpha = z)) +
   geom_raster() +
   coord_equal(expand = FALSE) +
   scale_fill_manual(values = c(theme_white, primary), guide = "none") +

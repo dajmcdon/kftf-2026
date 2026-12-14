@@ -6,21 +6,27 @@
 <script src="index_files/libs/quarto-html/tippy.umd.min.js"></script>
 <link href="index_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="index_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<link href="index_files/libs/quarto-html/quarto-syntax-highlighting-29e2c20b02301cfff04dc8050bf30c7e.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
-  <meta name="generator" content="quarto-1.6.37">
+<link href="index_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.11.9">
 
   <meta name="author" content="Daniel J. McDonald">
   <title>index</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="index_files/libs/revealjs/dist/reset.css">
   <link rel="stylesheet" href="index_files/libs/revealjs/dist/reveal.css">
   <style>
-    code{white-space: pre-wrap;}
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
     span.smallcaps{font-variant: small-caps;}
-    div.columns{display: flex; gap: min(4vw, 1.5em);}
-    div.column{flex: auto; overflow-x: auto;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
     div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
     ul.task-list{list-style: none;}
     ul.task-list li input[type="checkbox"] {
@@ -29,7 +35,7 @@
       vertical-align: middle;
     }
   </style>
-  <link rel="stylesheet" href="index_files/libs/revealjs/dist/theme/quarto-da85432adc707aa0b3f2d47035c78149.css">
+  <link rel="stylesheet" href="index_files/libs/revealjs/dist/theme/quarto-824aecada837044d2a505db4314efb8a.css">
   <link rel="stylesheet" href="styling/tachyons-minimal.css">
   <link href="index_files/libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
   <link href="index_files/libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
@@ -132,10 +138,12 @@
 <h2></h2>
 <!-- This is the title slide. The cover art is created in `_setup.qmd` -->
 <!-- Make changes to the styling to adjust for different graphics -->
-<div style="text-align:center; font-family:Gilda Display; font-size:1.8em; padding: 1em 0.5em 0em; background-color: rgba(255, 255, 255, .5); backdrop-filter: blur(5px); box-shadow: 0 0 1rem 0 rgba(0, 0, 0, .5);">
-<p><span class="primary">An elaborate title for your talk</span></p>
+<div style="text-align:center; font-family:Gilda Display; padding: 1em 0.5em 0em; background-color: rgba(255, 255, 255, .6); backdrop-filter: blur(5px); box-shadow: 0 0 1rem 0 rgba(0, 0, 0, .5);">
+<p><span class="primary" style="font-size:1.8em"><del>Deconvolution</del>, Total Variation,<br>
+and the Kalman Filter</span></p>
 <p><br></p>
-<p><span class="primary">Daniel J. McDonald</span></p>
+<p><span class="primary" style="font-size:1.6em">Daniel J. McDonald</span></p>
+<p><span class="primary" style="font-size:1em;">Department of Statistics, The University of British Columbia</span></p>
 <!-- Also generated in `_setup.qmd` -->
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -143,19 +151,414 @@
 </figure>
 </div>
 </div>
+<!-- ===================================================================== -->
+<!-- Outline: ~20 min. Figures from the paper should go in gfx/paper/.      -->
+<!-- Placeholder image lines are commented out until the files are copied.  -->
+<!-- ===================================================================== -->
 </section>
-<section id="empty-slide-1" class="slide level2">
-<h2>Empty slide 1</h2>
+<section id="a-motivating-epidemiological-application" class="slide level2">
+<h2>A motivating epidemiological application</h2>
+<p><span class="tertiary"><span class="math inline">\(R_0\)</span></span> <span class="secondary">—</span> expected number of secondary infections caused by one primary infection in a <span class="secondary">fully susceptible</span> population</p>
+<p><br></p>
+<p><span class="tertiary"><span class="math inline">\(R_t\)</span></span> <span class="secondary">—</span> the same quantity <span class="secondary">at time <span class="math inline">\(t\)</span></span>, mid-outbreak: immunity, behaviour, interventions, and variants all move it</p>
+<p><br></p>
+<ul>
+<li><p>Provides real-time situational awareness (e.g., US CDC publishes <span class="math inline">\(R_t\)</span> for COVID-19 and influenza)</p></li>
+<li><p><span class="math inline">\(R_t &gt; 1\)</span> <span class="secondary"><span class="math inline">\(\Longrightarrow\)</span></span> infections are growing</p></li>
+<li><p><span class="math inline">\(R_t &lt; 1\)</span> <span class="secondary"><span class="math inline">\(\Longrightarrow\)</span></span> infections are shrinking</p></li>
+</ul>
+<div class="fragment box-text absolute" style="top: 5%; ">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="gfx/covid-19-rt-timeseries-united-states-2026-12-09.svg"></p>
+<figcaption>Source: <a href="https://www.cdc.gov/cfa-modeling-and-forecasting/rt-estimates/" class="uri">https://www.cdc.gov/cfa-modeling-and-forecasting/rt-estimates/</a></figcaption>
+</figure>
+</div>
+</div>
 </section>
-<section id="final-slide" class="slide level2">
-<h2>Final slide</h2>
-<p><span class="r-fit-text">Yipee!!</span></p>
+<section id="defining-r_t-the-renewal-equation" class="slide level2">
+<h2>Defining <span class="math inline">\(R_t\)</span>: the renewal equation</h2>
+<p>Infections today are <span class="math inline">\(R_t\)</span> times a weighted sum of past infections: <span class="math display">\[
+\mathbb{E}\big[x_{t} \mid x_{t-1},\ldots,x_{1}\big] = R_t \sum_{a \geq 1} g_a\, x_{t-a} = R_t\, (g * x)_t
+\]</span></p>
+<ul>
+<li>A particular compartmental model (SIR, SEIR) implies a renewal equation of this form.</li>
+</ul>
+
+<img data-src="gfx/sir-rt-intro-1.svg" class="quarto-figure quarto-figure-center r-stretch"></section>
+<section id="estimating-r_t-from-case-counts" class="slide level2">
+<h2>Estimating <span class="math inline">\(R_t\)</span> from case counts</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="gfx/bc-rt-curve-1.svg" class="quarto-figure quarto-figure-center"></p>
+</figure>
+</div>
+</div>
+</div>
+<ul>
+<li>Observe daily cases <span class="math inline">\(y_t\)</span>; total infectiousness <span class="math inline">\(\eta_t = (g * y)_t\)</span> (some fixed delay distribution <span class="math inline">\(g\)</span>)</li>
+<li>Model: <span class="math inline">\(y_t \sim \textrm{Poisson}(\eta_t R_t)\)</span></li>
+</ul>
+<p><span class="math display">\[
+\hat\theta = \underset{\theta}{\mathop{\mathrm{argmin}}\ } \eta^\mathsf{T}e^{\theta} - y^\mathsf{T}\theta + \lambda \| D^{(k+1)}\theta\|_1,
+\qquad \hat R = e^{\hat\theta}
+\]</span></p>
+<div class="fragment box-text absolute" style="top: 10%; ">
+<p><img data-src="gfx/qrcodes-2.png"></p>
+</div>
+</section>
+<section id="smoothness-regularization-is-old" class="slide level2">
+<h2>Smoothness regularization is old</h2>
+<div class="flex">
+<div class="w-60">
+<ul>
+<li>Smoothing splines: <span class="math display">\[\mathop{\mathrm{minimize}}_f \sum_i (y_i - f(x_i))^2 + \lambda \int (f^{(m)})^2\]</span></li>
+<li>Bohlmann (1899), Whittaker (1922) <span class="secondary"><span class="math inline">\(\rightarrow\)</span></span> Hodrick–Prescott: <span class="math display">\[\mathop{\mathrm{minimize}}_\theta \|y-\theta\|_2^2 + \lambda\|D^{(m)}\theta\|_2^2\]</span></li>
+<li>Trend filtering <span class="secondary">—</span> replace <span class="math inline">\(\|\cdot\|_2^2\)</span> with <span class="math inline">\(\|\cdot\|_1\)</span>: <span class="math display">\[\mathop{\mathrm{minimize}}_\theta \|y-\theta\|_2^2 + \lambda\|D^{(k+1)}\theta\|_1\]</span></li>
+</ul>
+</div>
+<div class="w-40">
+<p><br><br><br><br> <span class="math display">\[
+D^{(2)} = \begin{pmatrix}
+1 &amp; -2 &amp; 1 &amp; 0 &amp; \cdots &amp; 0 \\
+0 &amp; 1 &amp; -2 &amp; 1 &amp; \cdots &amp; 0 \\
+\vdots &amp; &amp; \ddots &amp; \ddots &amp; \ddots &amp; \vdots \\
+0 &amp; \cdots &amp; 0 &amp; 1 &amp; -2 &amp; 1
+\end{pmatrix}
+\]</span></p>
+</div>
+</div>
+<div class="fragment box-text absolute" style="top: 10%; ">
+<p>BW with <span class="math inline">\(m=2\)</span> <span class="tertiary">is</span> a state-space model: <span class="math display">\[
+\begin{aligned}
+y_i &amp;= \theta_i + \varepsilon_i, &amp; \varepsilon_i &amp;\sim N(0,\sigma^2)\\
+\theta_{i+1} &amp;= 2\theta_i - \theta_{i-1} + \zeta_i, &amp; \zeta_i &amp;\sim N(0,\tau^2), \quad \lambda = \sigma^2/\tau^2
+\end{aligned}
+\]</span></p>
+<ul>
+<li>Kimeldorf–Wahba (1970), Wecker–Ansley, Kohn–Ansley used KF for splines.</li>
+</ul>
+</div>
+</section>
+<section id="the-general-problem" class="slide level2">
+<h2>The general problem</h2>
+<p><span class="math display">\[
+\underset{\theta}{\mathop{\mathrm{minimize}}\ }\ \sum_{i=1}^n \ell_i(\theta_i) + \sum_{j=1}^J \lambda_j\, h_j\big(D^{(k+1)}_{x_j} S_j \theta\big)
+\]</span></p>
+<ul>
+<li class="fragment"><span class="math inline">\(\ell_i\)</span> <span class="secondary">—</span> convex, twice differentiable (Gaussian, Poisson, exp. families)</li>
+<li class="fragment"><span class="math inline">\(S_j\)</span> <span class="secondary">—</span> selects <span class="tertiary">path</span> <span class="math inline">\(j\)</span>: a line, rows/columns of a grid, root-to-leaf paths of a tree</li>
+<li class="fragment"><span class="math inline">\(h_j\)</span> <span class="secondary">—</span> <span class="math inline">\(\ell_1\)</span>, <span class="math inline">\(\|\cdot\|_2^2\)</span>, something with a “nice” proximal operator.</li>
+<li class="fragment"><span class="math inline">\(D_x\)</span> <span class="secondary">—</span> divided differences, so <span class="tertiary">uneven spacing</span> of <span class="math inline">\(x\)</span> is allowed</li>
+</ul>
+<aside class="notes">
+<p>~1.5 min. Paths don’t need to partition the nodes; overlaps get weights w_i = 1/(# paths through i).</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section>
+<section id="algorithm" class="title-slide slide level1 inverse center">
+<h1>Algorithm</h1>
 
 </section>
+<section id="consensus-admm-on-paths" class="slide level2">
+<h2>Consensus ADMM on paths</h2>
+
+<img data-src="gfx/tree-paths.svg" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><ul>
+<li>Duplicate <span class="math inline">\(\theta\)</span> on each path: <span class="math inline">\(z_j = S_j\theta\)</span>; split <span class="math inline">\(\alpha_j = D^{(k)}_{x_j} z_j\)</span></li>
+<li>Updates (parallel over <span class="math inline">\(j\)</span>):
+<ul>
+<li><span class="math inline">\(z_j\)</span> <span class="secondary">—</span> loss + quadratic, <span class="tertiary">a banded linear system</span></li>
+<li><span class="math inline">\(\alpha_j\)</span> <span class="secondary">—</span> prox of <span class="math inline">\(h_j\)</span> (e.g.&nbsp;1-D fused lasso, <span class="math inline">\(O(n)\)</span>)</li>
+<li><span class="math inline">\(\theta\)</span> <span class="secondary">—</span> weighted average; duals: additions</li>
+</ul></li>
+</ul>
+</section>
+<section id="detailed-splitting" class="slide level2">
+<h2>Detailed splitting</h2>
+<p>Factor the penalty: <span class="math inline">\(D^{(k+1)}_{x_j} = D^{(1)} D^{(k)}_{x_j}\)</span> (Ramdas &amp; Tibshirani, 2016)</p>
+<p><span class="math display">\[
+\underset{\theta}{\mathop{\mathrm{minimize}}\ }\ \sum_{i=1}^n \ell_i(\theta_i) + \sum_{j=1}^J \lambda_j\, h_j\big(D^{(1)} D^{(k)}_{x_j} S_j \theta\big)
+\]</span></p>
+<div class="fragment">
+<p>Copy <span class="math inline">\(\theta\)</span> onto each path, and split off the divided differences: <span class="math display">\[
+\begin{aligned}
+\underset{\theta,\ \{z_j\},\ \{\alpha_j\}}{\mathop{\mathrm{minimize}}\ }\ &amp; \sum_{j=1}^J \sum_{i \in \textrm{path } j} w_i\, \ell_i(z_{j,i}) + \sum_{j=1}^J \lambda_j\, h_j\big(D^{(1)} \alpha_j\big)\quad
+\text{s.t.} &amp; z_j = S_j\theta, \quad \alpha_j = D^{(k)}_{x_j} z_j,
+\end{aligned}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(w_i^{-1}\)</span> = number of paths through node <span class="math inline">\(i\)</span> <span class="secondary">—</span> each <span class="math inline">\(\ell_i\)</span> counted once</li>
+</ul>
+</div>
+<div class="fragment">
+<p>Augmented Lagrangian, scaled duals <span class="math inline">\(u_j\)</span> (for <span class="math inline">\(\alpha_j\)</span>) and <span class="math inline">\(v_j\)</span> (for <span class="math inline">\(z_j\)</span>), the <span class="math inline">\(z_j\)</span>-step is <span class="math display">\[
+z_j^{+} = \underset{z_j}{\mathop{\mathrm{argmin}}\ }\ \sum_{i \in \textrm{path } j} w_i\,\ell_i(z_{j,i})
++ \frac{\gamma}{2}\big\|z_j - S_j\theta + v_j\big\|_2^2
++ \frac{\rho}{2}\big\|D^{(k)}_{x_j} z_j - (\alpha_j + u_j)\big\|_2^2
+\]</span></p>
+</div>
+</section>
+<section id="everything-becomes-the-same-linear-system" class="slide level2">
+<h2>Everything becomes the same linear system</h2>
+<p>Non-Gaussian loss <span class="secondary"><span class="math inline">\(\longrightarrow\)</span></span> proximal Newton <span class="secondary"><span class="math inline">\(\longrightarrow\)</span></span> weighted least squares</p>
+<div class="callout callout-note no-icon callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<p><strong>⚡️ Example: Poisson</strong></p>
+</div>
+<div class="callout-content">
+<p><span class="math display">\[
+\begin{aligned}
+w_i &amp;= \eta_i e^{\theta_i^-},\\
+\tilde y_i &amp;= \theta_i^- - 1 + y_i / w_i.
+\end{aligned}
+\]</span></p>
+</div>
+</div>
+</div>
+<div class="fragment">
+<p>Every path subproblem: <span class="math display">\[
+\begin{aligned}
+&amp;\quad \underset{\theta}{\mathop{\mathrm{minimize}}\ } \|\tilde y - \theta\|^2_{\tilde W} + \lambda \|D^{(k)}_x\theta - \tilde c\|_2^2\\
+\Longleftrightarrow
+&amp;\quad\big(\tilde W + \lambda D_x^{(k)\mathsf{T}} D_x^{(k)}\big)\theta = \tilde W\tilde y + \lambda D_x^{(k)\mathsf{T}}\tilde c
+\end{aligned}
+\]</span></p>
+</div>
+</section>
+<section id="why-not-just-call-a-sparse-solver" class="slide level2">
+<h2>Why not just call a sparse solver?</h2>
+<p><span class="math display">\[\big(\tilde W + \lambda D_x^{(k)\mathsf{T}} D_x^{(k)}\big)\theta = \tilde W\tilde y + \lambda D_x^{(k)\mathsf{T}}\tilde c\]</span></p>
+<ul>
+<li>Coefficient/Design matrix (forward operator) is banded, SPD <span class="secondary"><span class="math inline">\(\longrightarrow\)</span></span> sparse Cholesky, sparse QR</li>
+</ul>
+<p><br></p>
+<ul>
+<li>But <span class="math inline">\(D^\mathsf{T}D\)</span> <span class="secondary">—</span> <span class="tertiary">condition number gets squared</span></li>
+</ul>
+<p><br></p>
+<ul>
+<li>Uneven <span class="math inline">\(x_i\)</span> or unequal weights <span class="secondary"><span class="math inline">\(\longrightarrow\)</span></span> extremely ill-conditioned coefficient matrix</li>
+</ul>
+<p><br></p>
+<ul>
+<li>Result <span class="secondary">—</span> small residual, <span class="tertiary">large forward error</span></li>
+</ul>
+</section>
+<section id="the-kalman-filter-as-a-linear-system-solver" class="slide level2">
+<h2>The Kalman filter as a linear-system solver</h2>
+<ul>
+<li>State <span class="math inline">\(v_t = (\theta_t, \ldots, \theta_{t-k+1})^\mathsf{T}\)</span>.</li>
+<li>Transition matrix comes from rows of <span class="math inline">\(D_x\)</span>.</li>
+<li><span class="math inline">\(\tilde{W}\)</span> modifies the variance.</li>
+</ul>
+<p>For <span class="math inline">\(k=2\)</span>, even spacing: <span class="math display">\[
+\begin{pmatrix}\theta_t\\ \theta_{t-1}\end{pmatrix}
+= \underbrace{\begin{pmatrix}2 &amp; -1\\ 1 &amp; 0\end{pmatrix}}_{M_t}
+\begin{pmatrix}\theta_{t-1}\\ \theta_{t-2}\end{pmatrix} + c_t + e_1\eta_t,
+\qquad
+\tilde y_t = e_1^\mathsf{T}v_t + \varepsilon_t
+\]</span></p>
+<ul>
+<li>Uneven spacing <span class="secondary"><span class="math inline">\(\longrightarrow\)</span></span> time-varying <span class="math inline">\(M_t\)</span>, handled automatically</li>
+<li>Weights <span class="secondary"><span class="math inline">\(\longrightarrow\)</span></span> time-varying observation variance</li>
+</ul>
+</section>
+<section id="filter-smooth-done" class="slide level2">
+<h2>Filter, smooth, done</h2>
+<ul>
+<li><p>Forward <span class="tertiary">Kalman filter</span>, then <span class="tertiary">modified Bryson–Frazier</span> backward smoother (only need the mode)</p></li>
+<li><p><span class="tertiary">Diffuse initialization</span> for <span class="math inline">\(t \le k\)</span> (e.g., Durbin &amp; Koopman, 2002)</p></li>
+<li><p>Never form the coefficient matrix; work with <span class="math inline">\(k\times k\)</span> covariances; <span class="math inline">\(O(nk^3)\)</span></p></li>
+</ul>
+<p><br><br></p>
+<div class="callout callout-caution no-icon callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<p><strong>📚 Proposition</strong></p>
+</div>
+<div class="callout-content">
+<p>Under the diffuse prior, the posterior mean <span class="math inline">\(\mathbb{E}[\theta_t \mid \tilde
+y_{1:n}]\)</span> produced by the KF equals the unique minimizer of the penalized least-squares problem.</p>
+</div>
+</div>
+</div>
+</section></section>
+<section>
+<section id="results" class="title-slide slide level1 inverse center">
+<h1>Results</h1>
+
+</section>
+<section id="simple-proof-of-concept" class="slide level2">
+<h2>Simple proof of concept</h2>
+<div class="flex">
+<div class="w-50">
+<ul>
+<li><span class="math inline">\(x\)</span> is 50 random values uniform on <span class="math inline">\([0, 50]\)</span></li>
+<li><span class="math inline">\(y\)</span> is a random degree-<span class="math inline">\(k\)</span> polynomial</li>
+</ul>
+</div>
+<div class="w-50">
+<p><span class="math display">\[\big(I + \lambda D_x^{(k)\mathsf{T}} D_x^{(k)}\big)\theta = y \]</span></p>
+</div>
+</div>
+
+<img data-src="gfx/simple-bwfilter-1.svg" class="quarto-figure quarto-figure-center r-stretch"></section>
+<section id="pathological-behaviour" class="slide level2">
+<h2>Pathological behaviour</h2>
+<div class="columns">
+<div class="column" style="width:70%;">
+<p><img data-src="gfx/paper/exp-example.png" style="width:100.0%"></p>
+</div><div class="column" style="width:30%;">
+<p><span class="math inline">\(k=5\)</span></p>
+<p><span class="math inline">\(n=10^4\)</span></p>
+<p><span class="secondary"><span class="math inline">\(\Rightarrow\)</span></span> Condition number <span class="math inline">\(&gt; 10^{22}\)</span></p>
+<p><br></p>
+<p><span class="math inline">\(\displaystyle\frac{1}{n}\sum \mathsf{1}\left\{|y_i - \hat\theta_i| &lt; 0.01\right\}\)</span></p>
+<p><br></p>
+<table class="caption-top">
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">KF</td>
+<td style="text-align: right;">99.5%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cholesky</td>
+<td style="text-align: right;">0.3%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">QR</td>
+<td style="text-align: right;">0.06%</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</section>
+<section id="accuracy" class="slide level2">
+<h2>Accuracy</h2>
+
+<img data-src="gfx/paper/accuracy-k.svg" class="quarto-figure quarto-figure-center r-stretch" style="width:80.0%"><ul>
+<li>KF error <span class="tertiary">decreases</span> with <span class="math inline">\(n\)</span>; Cholesky and QR <span class="tertiary">increase</span></li>
+<li>For <span class="math inline">\(k \in \{4,5\}\)</span> Cholesky / QR essentially never recover the signal</li>
+</ul>
+</section>
+<section id="computation-time" class="slide level2">
+<h2>Computation Time</h2>
+
+<img data-src="gfx/paper/runtime-k.svg" class="quarto-figure quarto-figure-center r-stretch" style="width:75.0%"><ul>
+<li>Cholesky fastest; KF within a small factor; QR orders of magnitude slower</li>
+<li>KF and Cholesky near-linear in <span class="math inline">\(n\)</span></li>
+</ul>
+</section>
+<section id="back-to-r_t-and-beyond-the-line" class="slide level2">
+<h2>Back to <span class="math inline">\(R_t\)</span> and beyond the line</h2>
+<div class="flex">
+<div class="w-50">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="gfx/rt-again-1.svg" class="quarto-figure quarto-figure-center"></p>
+</figure>
+</div>
+</div>
+</div>
+<ul>
+<li>Poisson loss</li>
+<li>proximal Newton</li>
+<li>KF inner solves</li>
+</ul>
+</div>
+<div class="w-50">
+<p><img data-src="gfx/paper/can-temp-grid-kf.png" style="width:100.0%"></p>
+<ul>
+<li>Mean temperature on Oct 1 2010</li>
+<li>rows + columns as paths</li>
+</ul>
+</div>
+</div>
+<aside class="notes">
+<p>~2 min. Close the loop from the opening slide.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="summary" class="slide level2">
+<h2>Summary</h2>
+<ol type="1">
+<li><span class="tertiary">General framework:</span>
+<ul>
+<li>consensus ADMM on paths + proximal Newton</li>
+<li>covers exp.-family losses,</li>
+<li>grids/trees,</li>
+<li><span class="math inline">\(\ell_1\)</span>/<span class="math inline">\(\ell_2\)</span> penalties</li>
+</ul></li>
+<li><span class="tertiary">Stable solver:</span> the Kalman filter solves the banded systems without forming <span class="math inline">\(D^\mathsf{T}D\)</span></li>
+<li><span class="tertiary">Software:</span> C++ core wrapped in R</li>
+</ol>
+<div class="fragment">
+<div class="flex">
+<div class="w-30">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="gfx/olivia.png" class="quarto-figure quarto-figure-center"></p>
+</figure>
+</div>
+</div>
+<div class="w-30 quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: center;">
+<p><img data-src="gfx/ryan.png"></p>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: center;">
+<p><img data-src="gfx/addison.png"></p>
+</div>
+</div>
+</div>
+<div class="w-30">
+<p><img data-src="gfx/NSERC_RGB.svg"></p>
+</div>
+</div>
+<aside class="notes">
+<p>~1 min. Point to QR code / paper.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+
+</div>
+</section></section>
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>A shorter title — dajmcdon/talk-template</p>
+<p>KF and TF — dajmcdon/kftf-2026</p>
 </div>
 </div></div>
 
@@ -187,7 +590,7 @@
 'autoAnimateDuration': 1,
 'autoAnimateUnmatched': true,
 'jumpToSlide': true,
-'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"<i class=\"fas fa-gear\"></i>","content":"<ul class=\"slide-menu-items\">\n<li class=\"slide-tool-item active\" data-item=\"0\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\"><kbd>f</kbd> Fullscreen</a></li>\n<li class=\"slide-tool-item\" data-item=\"1\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\"><kbd>s</kbd> Speaker View</a></li>\n<li class=\"slide-tool-item\" data-item=\"2\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\"><kbd>o</kbd> Slide Overview</a></li>\n<li class=\"slide-tool-item\" data-item=\"3\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\"><kbd>e</kbd> PDF Export Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"4\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\"><kbd>r</kbd> Scroll View Mode</a></li>\n<li class=\"slide-tool-item\" data-item=\"5\"><a href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\"><kbd>?</kbd> Keyboard Help</a></li>\n</ul>"}],"openButton":true},
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
 'smaller': false,
  
         // Display controls in the bottom right corner
@@ -341,7 +744,7 @@
         margin: 0.1,
 
         math: {
-          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js',
+          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js',
           config: 'TeX-AMS_HTML-full',
           tex2jax: {
             inlineMath: [['\\(','\\)']],
@@ -406,197 +809,262 @@
     </script>
 
     <script id="quarto-html-after-body" type="application/javascript">
-    window.document.addEventListener("DOMContentLoaded", function (event) {
-      const toggleBodyColorMode = (bsSheetEl) => {
-        const mode = bsSheetEl.getAttribute("data-mode");
-        const bodyEl = window.document.querySelector("body");
-        if (mode === "dark") {
-          bodyEl.classList.add("quarto-dark");
-          bodyEl.classList.remove("quarto-light");
-        } else {
-          bodyEl.classList.add("quarto-light");
-          bodyEl.classList.remove("quarto-dark");
-        }
-      }
-      const toggleBodyColorPrimary = () => {
-        const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
-        if (bsSheetEl) {
-          toggleBodyColorMode(bsSheetEl);
-        }
-      }
-      toggleBodyColorPrimary();  
-      const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
-      tabsets.forEach(function(tabset) {
-        const tabby = new Tabby('#' + tabset.id);
-      });
-      const isCodeAnnotation = (el) => {
-        for (const clz of el.classList) {
-          if (clz.startsWith('code-annotation-')) {                     
-            return true;
+      window.document.addEventListener("DOMContentLoaded", function (event) {
+        const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
+        tabsets.forEach(function(tabset) {
+          const tabby = new Tabby('#' + tabset.id);
+        });
+        const isCodeAnnotation = (el) => {
+          for (const clz of el.classList) {
+            if (clz.startsWith('code-annotation-')) {                     
+              return true;
+            }
           }
+          return false;
         }
-        return false;
-      }
-      const onCopySuccess = function(e) {
-        // button target
-        const button = e.trigger;
-        // don't keep focus
-        button.blur();
-        // flash "checked"
-        button.classList.add('code-copy-button-checked');
-        var currentTitle = button.getAttribute("title");
-        button.setAttribute("title", "Copied!");
-        let tooltip;
-        if (window.bootstrap) {
-          button.setAttribute("data-bs-toggle", "tooltip");
-          button.setAttribute("data-bs-placement", "left");
-          button.setAttribute("data-bs-title", "Copied!");
-          tooltip = new bootstrap.Tooltip(button, 
-            { trigger: "manual", 
-              customClass: "code-copy-button-tooltip",
-              offset: [0, -8]});
-          tooltip.show();    
-        }
-        setTimeout(function() {
-          if (tooltip) {
-            tooltip.hide();
-            button.removeAttribute("data-bs-title");
-            button.removeAttribute("data-bs-toggle");
-            button.removeAttribute("data-bs-placement");
+        const onCopySuccess = function(e) {
+          // button target
+          const button = e.trigger;
+          // don't keep focus
+          button.blur();
+          // flash "checked"
+          button.classList.add('code-copy-button-checked');
+          var currentTitle = button.getAttribute("title");
+          button.setAttribute("title", "Copied!");
+          let tooltip;
+          if (window.bootstrap) {
+            button.setAttribute("data-bs-toggle", "tooltip");
+            button.setAttribute("data-bs-placement", "left");
+            button.setAttribute("data-bs-title", "Copied!");
+            tooltip = new bootstrap.Tooltip(button, 
+              { trigger: "manual", 
+                customClass: "code-copy-button-tooltip",
+                offset: [0, -8]});
+            tooltip.show();    
           }
-          button.setAttribute("title", currentTitle);
-          button.classList.remove('code-copy-button-checked');
-        }, 1000);
-        // clear code selection
-        e.clearSelection();
-      }
-      const getTextToCopy = function(trigger) {
-          const codeEl = trigger.previousElementSibling.cloneNode(true);
+          setTimeout(function() {
+            if (tooltip) {
+              tooltip.hide();
+              button.removeAttribute("data-bs-title");
+              button.removeAttribute("data-bs-toggle");
+              button.removeAttribute("data-bs-placement");
+            }
+            button.setAttribute("title", currentTitle);
+            button.classList.remove('code-copy-button-checked');
+          }, 1000);
+          // clear code selection
+          e.clearSelection();
+        }
+        const getTextToCopy = function(trigger) {
+          const outerScaffold = trigger.parentElement.cloneNode(true);
+          const codeEl = outerScaffold.querySelector('code');
           for (const childEl of codeEl.children) {
             if (isCodeAnnotation(childEl)) {
               childEl.remove();
             }
           }
           return codeEl.innerText;
-      }
-      const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
-        text: getTextToCopy
-      });
-      clipboard.on('success', onCopySuccess);
-      if (window.document.getElementById('quarto-embedded-source-code-modal')) {
-        const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
-          text: getTextToCopy,
-          container: window.document.getElementById('quarto-embedded-source-code-modal')
-        });
-        clipboardModal.on('success', onCopySuccess);
-      }
-        var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-        var mailtoRegex = new RegExp(/^mailto:/);
-          var filterRegex = new RegExp('/' + window.location.host + '/');
-        var isInternal = (href) => {
-            return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
         }
-        // Inspect non-navigation links and adorn them if external
-     	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-        for (var i=0; i<links.length; i++) {
-          const link = links[i];
-          if (!isInternal(link.href)) {
-            // undo the damage that might have been done by quarto-nav.js in the case of
-            // links that we want to consider external
-            if (link.dataset.originalHref !== undefined) {
-              link.href = link.dataset.originalHref;
+        const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+          text: getTextToCopy
+        });
+        clipboard.on('success', onCopySuccess);
+        if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+          const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+            text: getTextToCopy,
+            container: window.document.getElementById('quarto-embedded-source-code-modal')
+          });
+          clipboardModal.on('success', onCopySuccess);
+        }
+          var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+          var mailtoRegex = new RegExp(/^mailto:/);
+            var filterRegex = new RegExp('/' + window.location.host + '/');
+          const newWindowLabel = "(opens in a new tab)";
+          const newWindowNoteId = "quarto-ext-newwindow-label";
+          // Links reference one hidden label through aria-describedby, so the
+          // announcement never changes their accessible name.
+          var describeNewWindow = (link) => {
+            if (!window.document.getElementById(newWindowNoteId)) {
+              var newWindowNote = window.document.createElement("span");
+              newWindowNote.id = newWindowNoteId;
+              newWindowNote.hidden = true;
+              newWindowNote.textContent = newWindowLabel;
+              window.document.body.appendChild(newWindowNote);
             }
-              // target, if specified
-              link.setAttribute("target", "_blank");
-              if (link.getAttribute("rel") === null) {
-                link.setAttribute("rel", "noopener");
+            var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+            if (!describedBy.includes(newWindowNoteId)) {
+              describedBy.push(newWindowNoteId);
+              link.setAttribute("aria-describedby", describedBy.join(" "));
+            }
+          }
+          var isInternal = (href) => {
+              return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+          }
+          // Inspect non-navigation links and adorn them if external
+          window.quartoDecorateExternalLinks = function (root) {
+         var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+          for (var i=0; i<links.length; i++) {
+            const link = links[i];
+            if (!isInternal(link.href)) {
+              // undo the damage that might have been done by quarto-nav.js in the case of
+              // links that we want to consider external
+              if (link.dataset.originalHref !== undefined) {
+                link.href = link.dataset.originalHref;
               }
-              // default icon
-              link.classList.add("external");
+                // target, if specified
+                link.setAttribute("target", "_blank");
+                if (link.getAttribute("rel") === null) {
+                  link.setAttribute("rel", "noopener");
+                }
+                describeNewWindow(link);
+              if (!link.classList.contains('no-external-icon')) {
+                // default icon
+                link.classList.add("external");
+              }
+            }
           }
-        }
-      function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-        const config = {
-          allowHTML: true,
-          maxWidth: 500,
-          delay: 100,
-          arrow: false,
-          appendTo: function(el) {
-              return el.closest('section.slide') || el.parentElement;
-          },
-          interactive: true,
-          interactiveBorder: 10,
-          theme: 'light-border',
-          placement: 'bottom-start',
-        };
-        if (contentFn) {
-          config.content = contentFn;
-        }
-        if (onTriggerFn) {
-          config.onTrigger = onTriggerFn;
-        }
-        if (onUntriggerFn) {
-          config.onUntrigger = onUntriggerFn;
-        }
-          config['offset'] = [0,0];
-          config['maxWidth'] = 700;
-        window.tippy(el, config); 
-      }
-      const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-      for (var i=0; i<noterefs.length; i++) {
-        const ref = noterefs[i];
-        tippyHover(ref, function() {
-          // use id or data attribute instead here
-          let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-          try { href = new URL(href).hash; } catch {}
-          const id = href.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note) {
-            return note.innerHTML;
-          } else {
-            return "";
-          }
-        });
-      }
-      const findCites = (el) => {
-        const parentEl = el.parentElement;
-        if (parentEl) {
-          const cites = parentEl.dataset.cites;
-          if (cites) {
-            return {
-              el,
-              cites: cites.split(' ')
+          };
+          window.quartoDecorateExternalLinks(window.document);
+        // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+        // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+        const hideOnEscAndFocusOut = {
+          name: 'hideOnEscAndFocusOut',
+          defaultValue: true,
+          fn(instance) {
+            const dismiss = () => {
+              // A show scheduled by the trigger delay would otherwise reopen it
+              instance.clearDelayTimeouts();
+              instance.hide();
             };
-          } else {
-            return findCites(el.parentElement)
-          }
-        } else {
-          return undefined;
-        }
-      };
-      var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-      for (var i=0; i<bibliorefs.length; i++) {
-        const ref = bibliorefs[i];
-        const citeInfo = findCites(ref);
-        if (citeInfo) {
-          tippyHover(citeInfo.el, function() {
-            var popup = window.document.createElement('div');
-            citeInfo.cites.forEach(function(cite) {
-              var citeDiv = window.document.createElement('div');
-              citeDiv.classList.add('hanging-indent');
-              citeDiv.classList.add('csl-entry');
-              var biblioDiv = window.document.getElementById('ref-' + cite);
-              if (biblioDiv) {
-                citeDiv.innerHTML = biblioDiv.innerHTML;
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') {
+                return;
               }
-              popup.appendChild(citeDiv);
-            });
-            return popup.innerHTML;
+              // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+              // except an open reveal.js slide menu, which Esc should close too.
+              // The menu handles keys only when its keyboard option is on.
+              const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+                window.Reveal.getConfig().menu?.keyboard !== false;
+              if (!menuHandlesEsc) {
+                event.stopPropagation();
+              }
+              if (instance.popper.contains(window.document.activeElement)) {
+                // Disabled while refocusing so the focus trigger does not reopen it
+                instance.disable();
+                instance.reference.focus();
+                instance.enable();
+              }
+              dismiss();
+            };
+            const onFocusOut = (event) => {
+              const target = event.relatedTarget;
+              if (target && !instance.reference.contains(target) &&
+                  !instance.popper.contains(target)) {
+                dismiss();
+              }
+            };
+            // On the trigger too: a click trigger (code-annotations: select) has no
+            // blur handling. Attached for the instance's lifetime so leaving the
+            // trigger also cancels a show still pending on the trigger delay.
+            instance.reference.addEventListener('focusout', onFocusOut);
+            return {
+              onShow() {
+                window.document.addEventListener('keydown', onKeyDown, true);
+                instance.popper.addEventListener('focusout', onFocusOut);
+              },
+              onHide() {
+                window.document.removeEventListener('keydown', onKeyDown, true);
+                instance.popper.removeEventListener('focusout', onFocusOut);
+              },
+              onDestroy() {
+                instance.reference.removeEventListener('focusout', onFocusOut);
+              },
+            };
+          },
+        };
+        function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+          const config = {
+            allowHTML: true,
+            maxWidth: 500,
+            delay: 100,
+            arrow: false,
+            appendTo: function(el) {
+                return el.closest('section.slide') || el.parentElement;
+            },
+            interactive: true,
+            interactiveBorder: 10,
+            theme: 'light-border',
+            placement: 'bottom-start',
+            plugins: [hideOnEscAndFocusOut],
+          };
+          if (contentFn) {
+            config.content = contentFn;
+          }
+          if (onTriggerFn) {
+            config.onTrigger = onTriggerFn;
+          }
+          if (onUntriggerFn) {
+            config.onUntrigger = onUntriggerFn;
+          }
+            config['offset'] = [0,0];
+            config['maxWidth'] = 700;
+          window.tippy(el, config); 
+        }
+        const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+        for (var i=0; i<noterefs.length; i++) {
+          const ref = noterefs[i];
+          tippyHover(ref, function() {
+            // use id or data attribute instead here
+            let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+            try { href = new URL(href).hash; } catch {}
+            const id = href.replace(/^#\/?/, "");
+            const note = window.document.getElementById(id);
+            if (note) {
+              return note.innerHTML;
+            } else {
+              return "";
+            }
           });
         }
-      }
-    });
-    </script>
+        const findCites = (el) => {
+          const parentEl = el.parentElement;
+          if (parentEl) {
+            const cites = parentEl.dataset.cites;
+            if (cites) {
+              return {
+                el,
+                cites: cites.split(' ')
+              };
+            } else {
+              return findCites(el.parentElement)
+            }
+          } else {
+            return undefined;
+          }
+        };
+        var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+        for (var i=0; i<bibliorefs.length; i++) {
+          const ref = bibliorefs[i];
+          const citeInfo = findCites(ref);
+          if (citeInfo) {
+            tippyHover(citeInfo.el, function() {
+              var popup = window.document.createElement('div');
+              citeInfo.cites.forEach(function(cite) {
+                var citeDiv = window.document.createElement('div');
+                citeDiv.classList.add('hanging-indent');
+                citeDiv.classList.add('csl-entry');
+                var biblioDiv = window.document.getElementById('ref-' + cite);
+                if (biblioDiv) {
+                  citeDiv.innerHTML = biblioDiv.innerHTML;
+                }
+                popup.appendChild(citeDiv);
+              });
+              return popup.innerHTML;
+            });
+          }
+        }
+      });
+      </script>
     
 
 </body></html>
